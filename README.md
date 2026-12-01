@@ -8,4 +8,5 @@ Progress saves to the browser's local storage.
 
 - `index.html` – page layout
 - `style.css` – styling
+- `sprites.js` – pixel-art sprites, drawn in code
 - `game.js` – all game data, balance numbers and logic
