@@ -33,18 +33,28 @@ const TICKETS = 5;
 
 /* ================= STATE ================= */
 const SAVE = 'golfchest.v1';
-let S = {
+const fresh = () => ({
   coins:0, keys:10, sp:0, rangeLvl:1, pips:0, best:0, shots:0,
   chestLvl:1, chestSeg:0, openN:1, auto:false, autoChest:false,
   items:{}, queue:[],
   persona:{sel:'hitter', lv:{hitter:1,sharp:1,hustler:1,lucky:1}},
   caddy:{power:0,coins:0,keys:0,pure:0,sell:0,pace:0},
-  tickets:TICKETS, day:''
-};
-try { const j = JSON.parse(localStorage.getItem(SAVE)); if (j) S = Object.assign(S, j, {
-  persona:{sel:j.persona?.sel||'hitter', lv:Object.assign(S.persona.lv, j.persona?.lv)},
-  caddy:Object.assign(S.caddy, j.caddy)}); } catch(e){}
-function save(){ try{ localStorage.setItem(SAVE, JSON.stringify(S)); }catch(e){} }
+  tickets:TICKETS, day:'', ts:0
+});
+let S = fresh(), playing = false, dirty = false;
+function adopt(j){ const f = fresh(); S = j ? Object.assign(f, j, {
+  persona:{sel:(j.persona&&j.persona.sel)||'hitter', lv:Object.assign(f.persona.lv, j.persona&&j.persona.lv)},
+  caddy:Object.assign(f.caddy, j.caddy)}) : f; }
+const saveKey = () => Cloud.user ? SAVE+'.'+Cloud.user.uid : SAVE;
+const readLocal = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+function save(){ if (!playing) return; S.ts = Date.now(); dirty = true; try{ localStorage.setItem(saveKey(), JSON.stringify(S)); }catch(e){} }
+function pushCloud(keepalive){
+  if (!playing || !dirty || !Cloud.user) return Promise.resolve();
+  dirty = false;
+  return Cloud.save(S, keepalive).catch(e => { dirty = true; if (e.expired) showAuth('Your session ended. Please log in again.'); });
+}
+setInterval(pushCloud, 8000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pushCloud(true); });
 const today = () => new Date().toDateString();
 function checkDay(){ if (S.day !== today()) { S.day = today(); S.tickets = TICKETS; } }
 
@@ -174,7 +184,7 @@ function render(){
   const P = PERSONAS[S.persona.sel];
   $('coins').textContent = fmt(S.coins); $('sp').textContent = fmt(S.sp); $('keys').textContent = fmt(S.keys);
   $('bagPower').textContent = fmt(baseDist()); $('best').textContent = fmt(S.best);
-  $('avatar').innerHTML = ic(P.art); $('avatar').style.background = P.tile; $('pname').textContent = P.name;
+  $('avatar').innerHTML = ic(P.art); $('avatar').style.background = P.tile; $('pname').textContent = Cloud.user ? Cloud.user.name : P.name;
   $('rangeLvl').textContent = S.rangeLvl; $('target').textContent = fmt(target(S.rangeLvl));
   $('pips').innerHTML = [0,1,2].map(i=>ic(i<S.pips?'pip1':'pip0')).join('');
   $('chestLvl').textContent = S.chestLvl; $('chestArt').innerHTML = ic(chestSprite());
@@ -453,13 +463,57 @@ $('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.id==='tab-'+b.dataset.tab));
   document.querySelectorAll('#nav button').forEach(n=>n.classList.toggle('on', n===b)); resize(); };
 
-let last = performance.now();
+/* ================= ACCOUNTS ================= */
+let authMode = 'in';
+function setAuthMode(m){ authMode = m;
+  $('tabIn').classList.toggle('on', m==='in'); $('tabUp').classList.toggle('on', m==='up');
+  $('aName').hidden = m==='in'; $('authGo').textContent = m==='in' ? 'Log in' : 'Create account';
+  $('aPass').autocomplete = m==='in' ? 'current-password' : 'new-password'; $('authErr').textContent = ''; }
+function showAuth(msg){ playing = false; closeModal(); $('auth').classList.remove('hidden'); setAuthMode(authMode); $('authErr').textContent = msg||''; }
+async function enterGame(isNew){
+  let cloud = null, offline = false;
+  try { cloud = await Cloud.load(); } catch(e){ if (e.expired) return showAuth('Please log in again.'); offline = true; }
+  const local = readLocal(saveKey()), guest = isNew ? readLocal(SAVE) : null;
+  const best = [cloud, local].filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0))[0] || guest;
+  adopt(best);
+  if (guest && best === guest) { try { localStorage.removeItem(SAVE); } catch(e){} }
+  $('auth').classList.add('hidden'); playing = true; shot = {st:'idle',t:0};
+  if (best !== cloud) { save(); pushCloud(); }
+  start();
+  toast(offline ? 'Offline — playing from this device\'s save' : `Welcome, ${Cloud.user.name}!`);
+}
+$('tabIn').onclick = () => setAuthMode('in');
+$('tabUp').onclick = () => setAuthMode('up');
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('aEmail').value.trim(), pw = $('aPass').value, name = $('aName').value.trim();
+  if (authMode==='up' && name.length < 2) return void ($('authErr').textContent = 'Pick a player name (2+ characters).');
+  if (!email || pw.length < 6) return void ($('authErr').textContent = 'Enter your email and a password of 6+ characters.');
+  $('authGo').disabled = true; $('authErr').textContent = '';
+  try { if (authMode==='up') await Cloud.signUp(email, pw, name); else await Cloud.signIn(email, pw);
+    $('aPass').value = ''; await enterGame(authMode==='up'); }
+  catch(err){ $('authErr').textContent = err.message; }
+  $('authGo').disabled = false;
+};
+$('top').onclick = e => { if (!e.target.closest('#avatar,.plate') || !Cloud.user) return;
+  modal(`<h3>Account</h3><div class="pHead unsel"><div class="face" style="background:${PERSONAS[S.persona.sel].tile}">${ic(PERSONAS[S.persona.sel].art)}</div>
+    <div><b>${Cloud.user.name.replace(/[<>&]/g,'')}</b><div>${(Cloud.user.email||'').replace(/[<>&]/g,'')}</div><small>Progress saves to your account.</small></div></div>
+    <div class="row"><button class="btn red st" id="logout">Log out</button></div>`);
+  $('logout').onclick = async () => { save(); await pushCloud(); Cloud.signOut(); adopt(null); authMode = 'in'; showAuth(''); };
+};
+$('authArt').innerHTML = ['p_hitter','p_sharp','chest0','p_hustler','p_lucky'].map(n=>ic(n)).join('');
+
+let last = performance.now(), looping = false;
 function loop(now){
   const dt = Math.min(.1, (now-last)/1000); last = now;
-  tick(dt);
-  if ($('tab-range').classList.contains('on')) drawRange(now);
-  if (putt) tickPutt(dt);
+  if (playing){
+    tick(dt);
+    if ($('tab-range').classList.contains('on')) drawRange(now);
+    if (putt) tickPutt(dt);
+  }
   requestAnimationFrame(loop);
 }
-render(); resize(); requestAnimationFrame(loop);
-if (S.queue.length) showQueue();
+function start(){ render(); resize(); if (!looping){ looping = true; requestAnimationFrame(loop); } if (S.queue.length) showQueue(); }
+if (!Cloud.on){ adopt(readLocal(SAVE)); playing = true; start(); }
+else if (Cloud.user) enterGame(false);
+else showAuth('');

@@ -178,3 +178,19 @@ table.rates th{font-weight:400;font-size:17px}table.rates th.nx{color:#8a7650}
 @keyframes tin{0%{opacity:0;transform:translateY(8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 .card .art .duo{position:relative;display:inline-block;line-height:0}
 .card .art .duo .prop{position:absolute;right:-24px;bottom:-2px;height:48px}
+
+/* accounts */
+[hidden]{display:none!important}
+#auth{position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:18px;background:var(--green) conic-gradient(var(--green2) 25%,#0000 0 50%,var(--green2) 0 75%,#0000 0) 0 0/28px 28px}
+#auth.hidden{display:none}
+.authBox{width:100%;max-width:360px;background:var(--parch);border:3px solid var(--ink);padding:16px;display:flex;flex-direction:column;gap:10px}
+#authArt{display:flex;justify-content:center;align-items:flex-end;gap:4px}
+#authArt .px{height:44px}#authArt .px:nth-child(3){height:72px;margin:0 4px}
+#auth h1{text-align:center;font-size:40px;line-height:1}
+.authTabs{display:flex;gap:6px}.authTabs .btn{flex:1;font-size:17px;background:var(--grey)}.authTabs .btn.on{background:var(--lime)}
+#authForm{display:flex;flex-direction:column;gap:8px}
+#authForm input{font:600 17px var(--body);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:5px;padding:10px 12px;width:100%;user-select:text;-webkit-user-select:text;outline:0}
+#authForm input:focus{border-color:#1c7fb0}
+#authErr{color:#d03434;font-size:14px;text-align:center;min-height:18px;line-height:1.25}
+#authForm .btn.big{font-size:24px}
+#avatar,.plate{cursor:pointer}

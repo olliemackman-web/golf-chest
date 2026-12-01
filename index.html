@@ -83,8 +83,24 @@
   </nav>
 
   <div id="modal" class="hidden"><div id="modalBox"></div></div>
+  <div id="auth" class="hidden">
+    <div class="authBox">
+      <div id="authArt"></div>
+      <h1 class="st">Golf Chest</h1>
+      <div class="authTabs"><button type="button" id="tabIn" class="btn st on">Log in</button><button type="button" id="tabUp" class="btn st">Create account</button></div>
+      <form id="authForm">
+        <input id="aName" placeholder="Player name" maxlength="16" autocomplete="nickname" hidden>
+        <input id="aEmail" type="email" placeholder="Email" autocomplete="email">
+        <input id="aPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+        <p id="authErr"></p>
+        <button class="btn yellow big st" id="authGo">Log in</button>
+      </form>
+    </div>
+  </div>
   <div id="toasts"></div>
 </div>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
 <script src="sprites.js"></script>
 <script src="game.js"></script>
 </body>
