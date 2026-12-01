@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1f5c3a">
+<title>Golf Chest</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="who"><span id="avatar">🏌️</span><div><b id="pname">Rookie</b><small>⛳ <span id="bagPower">0</span></small></div></div>
+    <div class="cur"><i class="coin"></i><span id="coins">0</span></div>
+    <div class="cur"><span class="sp">★</span><span id="sp">0</span></div>
+  </header>
+
+  <main>
+    <!-- RANGE -->
+    <section id="tab-range" class="tab on">
+      <div id="stage">
+        <b>Range <span id="rangeLvl">1</span></b>
+        <span class="pips" id="pips"></span>
+        <span class="target">🚩 <span id="target">0</span> yd</span>
+      </div>
+      <div id="rangeWrap">
+        <canvas id="range"></canvas>
+        <div id="distLabel"></div>
+        <div id="meter"><div id="zone"></div><div id="mark"></div></div>
+        <div id="shotResult"></div>
+      </div>
+      <div id="swingRow">
+        <button id="autoBtn" class="btn small">Auto<br><b>Off</b></button>
+        <button id="swingBtn" class="btn big go">SWING</button>
+        <div class="best">Best<br><b id="best">0</b> yd</div>
+      </div>
+      <div id="gear"></div>
+      <div id="chestRow">
+        <div class="col">
+          <button id="chestLvlBtn" class="btn gold">Chest<br>Level <span id="chestLvl">1</span></button>
+          <button id="autoChestBtn" class="btn blue small">⟳ Auto <b>Off</b></button>
+        </div>
+        <button id="openBtn" class="chest">
+          <span class="chestArt">🧰</span>
+          <span class="openTxt">Open ×<span id="openN">1</span></span>
+          <span class="keys">🔑 <span id="keys">0</span></span>
+        </button>
+        <button id="openNBtn" class="btn small">×<span id="openN2">1</span><br><small>change</small></button>
+      </div>
+    </section>
+
+    <!-- PRACTICE -->
+    <section id="tab-practice" class="tab">
+      <h2>Practice</h2>
+      <p class="note">Practice tickets refresh daily at 00:00</p>
+      <div class="cards" id="practiceCards"></div>
+      <p class="note dim">Tickets are used only when you finish a session.</p>
+    </section>
+
+    <!-- PERSONA -->
+    <section id="tab-persona" class="tab">
+      <h2>Persona</h2>
+      <div class="cards" id="personaCards"></div>
+    </section>
+
+    <!-- CADDY -->
+    <section id="tab-caddy" class="tab">
+      <h2>Caddy</h2>
+      <div id="caddyBody"></div>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-tab="practice"><span>⛳</span>Practice</button>
+    <button data-tab="range" class="on"><span>🏌️</span>Range</button>
+    <button data-tab="persona"><span>🧢</span>Persona</button>
+    <button data-tab="caddy"><span>📋</span>Caddy</button>
+  </nav>
+
+  <div id="modal" class="hidden"><div id="modalBox"></div></div>
+  <div id="toasts"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
